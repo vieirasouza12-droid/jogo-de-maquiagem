@@ -265,7 +265,7 @@ function limparMaquiagemDoRosto() {
 // ARRASTAR O PINCEL NO ROSTO (MOUSE E TOQUE NO CELULAR)
 // =========================================================
 
-function configurarEventosArrasto() {
-  zonaRosto.addEventListener("pointerdown", (evento) => {
+function configurarEventosArrasto() {}
+  zonaRosto.addEventListener("pointerdown"), (evento) => {}
     if (rodadaFinalizada) return;
-    if (coresAplicadasNoRosto.length >= 2) {
+    if (coresAplicadasNoRosto.length >= 2) ()
