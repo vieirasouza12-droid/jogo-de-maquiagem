@@ -1,16 +1,16 @@
 {
-  "slug": "meu-jogo",
-  "title": "Nome do meu jogo",
-  "author": "Seu nome",
-  "authorClass": "Sua turma",
-  "discipline": "Matemática",
-  "grades": ["6º", "7º"],
-  "tags": ["palavra-chave", "outra-palavra"],
-  "description": "Uma frase curta que explica o que o jogo ensina.",
-  "instructions": "Como jogar, em uma ou duas frases.",
-  "duration": 5,
+  "slug": "salao-das-cores",
+  "title": "Salão das Cores",
+  "author": "Ana Lívia",
+  "authorClass": "8B",
+  "discipline": "Artes",
+  "grades": ["6º ano", "7º ano", "8º ano", "9º ano"],
+  "tags": ["artes", "cores", "mistura de cores", "cores primárias", "cores secundárias", "maquiagem"],
+  "description": "Atenda 6 clientes em um salão de beleza e aprenda na prática como misturar cores primárias e neutras para criar os tons exatos de maquiagem pedidos.",
+  "instructions": "Leia a cor pedida pelo cliente, escolha um pincel na paleta e arraste sobre o rosto para aplicar. Misture duas cores diferentes no rosto para formar a cor desejada e clique em Finalizar Maquiagem.",
+  "duration": "3 min",
   "version": "1.0.0",
   "entry": "index.html",
   "cover": "cover.svg",
-  "createdAt": "2026-11-02"
+  "createdAt": "2026-12-01"
 }
