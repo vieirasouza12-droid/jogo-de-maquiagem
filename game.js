@@ -1,217 +1,271 @@
-/*
- * MODELO DE JOGO — Jogos VR
- * -------------------------
- * Este arquivo é seu. Troque a lógica, o placar e as regras.
- * O que NÃO deve mudar é o contrato com o portal, explicado abaixo.
- */
-(function () {
-  "use strict";
+// =========================================================
+// SALÃO DAS CORES - Lógica do Jogo Educacional de Artes
+// =========================================================
 
-  // 1. Configuração: mude à vontade.
-  var CONFIG = {
-    rounds: 10,
-    title: "Clique no Alvo",
-  };
+// 1. Catálogo de cores base disponíveis nos pincéis
+const CORES_PINCEIS = [
+  { id: "vermelho", nome: "Vermelho", hex: "#e63946" },
+  { id: "amarelo", nome: "Amarelo", hex: "#ffb703" },
+  { id: "azul", nome: "Azul", hex: "#219ebc" },
+  { id: "branco", nome: "Branco", hex: "#ffffff" },
+  { id: "preto", nome: "Preto", hex: "#2b2d42" }
+];
 
-  var state = {
-    score: 0,
-    round: 0,
-    startedAt: null,
-    finished: false,
-    timerId: null,
-  };
+// 2. Tabela de misturas de cores (ordem das 2 cores não importa)
+const RECEITAS_MISTURA = {
+  "amarelo+vermelho": { nome: "Laranja", hex: "#fb8500" },
+  "azul+amarelo": { nome: "Verde", hex: "#2a9d8f" },
+  "azul+vermelho": { nome: "Roxo", hex: "#7209b7" },
+  "branco+vermelho": { nome: "Rosa Claro", hex: "#ff8fa3" },
+  "azul+branco": { nome: "Azul Celeste", hex: "#90e0ef" },
+  "branco+preto": { nome: "Cinza", hex: "#8d99ae" },
+  "amarelo+branco": { nome: "Amarelo Pastel", hex: "#fff3b0" },
+  "preto+vermelho": { nome: "Bordô", hex: "#800f2f" },
+  "azul+preto": { nome: "Azul Marinho", hex: "#1d3557" },
+  "amarelo+preto": { nome: "Verde Oliva", hex: "#606c38" }
+};
 
-  var els = {
-    board: document.getElementById("board"),
-    score: document.getElementById("score"),
-    total: document.getElementById("total"),
-    timer: document.getElementById("timer"),
-    hint: document.getElementById("start-hint"),
-    restart: document.getElementById("restart"),
-    result: document.getElementById("result"),
-    resultText: document.getElementById("result-text"),
-    playAgain: document.getElementById("play-again"),
-  };
-
-  // 2. Avisa o portal que o jogo carregou.
-  window.parent.postMessage({ type: "vrgame:ready" }, "*");
-
-  function formatTime(ms) {
-    return (ms / 1000).toFixed(1).replace(".", ",") + "s";
+// 3. Os 6 clientes em ordem crescente de dificuldade
+const CLIENTES = [
+  {
+    emoji: "👩🏽",
+    area: "olhos",
+    pedido: "Oi! Quero uma sombra bem vibrante na cor Laranja para uma festa.",
+    corAlvoNome: "Laranja",
+    corAlvoHex: "#fb8500",
+    coresCertas: ["amarelo", "vermelho"],
+    explicacao: "Vermelho e Amarelo são cores primárias. Quando misturadas, formam a cor secundária Laranja!"
+  },
+  {
+    emoji: "🧑🏻",
+    area: "olhos",
+    pedido: "Olá! Estou procurando uma sombra Verde bem bonita.",
+    corAlvoNome: "Verde",
+    corAlvoHex: "#2a9d8f",
+    coresCertas: ["azul", "amarelo"],
+    explicacao: "O Verde é uma cor secundária criada pela mistura das cores primárias Azul e Amarelo."
+  },
+  {
+    emoji: "👩🏾",
+    area: "boca",
+    pedido: "Quero um batom Roxo poderoso para hoje à noite!",
+    corAlvoNome: "Roxo",
+    corAlvoHex: "#7209b7",
+    coresCertas: ["azul", "vermelho"],
+    explicacao: "Misturando as cores primárias Azul e Vermelho, obtemos o Roxo (ou Violeta)."
+  },
+  {
+    emoji: "👩🏼",
+    area: "bochechas",
+    pedido: "Preciso de um blush bem delicado, na cor Rosa Claro.",
+    corAlvoNome: "Rosa Claro",
+    corAlvoHex: "#ff8fa3",
+    coresCertas: ["branco", "vermelho"],
+    explicacao: "Adicionar Branco a uma cor pura cria tons mais suaves! Vermelho + Branco forma o Rosa Claro."
+  },
+  {
+    emoji: "🧑🏽",
+    area: "olhos",
+    pedido: "Quero uma sombra esfumada na cor Cinza para um visual moderno.",
+    corAlvoNome: "Cinza",
+    corAlvoHex: "#8d99ae",
+    coresCertas: ["branco", "preto"],
+    explicacao: "Branco e Preto são cores neutras. Juntas, formam a escala de Cinza."
+  },
+  {
+    emoji: "👩🏿",
+    area: "boca",
+    pedido: "Para fechar o dia, quero um batom escuro na cor Bordô!",
+    corAlvoNome: "Bordô",
+    corAlvoHex: "#800f2f",
+    coresCertas: ["preto", "vermelho"],
+    explicacao: "Misturar Preto escurece a cor original. Vermelho + Preto cria o tom fechado chamado Bordô."
   }
+];
 
-  function startTimer() {
-    if (state.startedAt) return;
-    state.startedAt = Date.now();
-    state.timerId = window.setInterval(function () {
-      els.timer.textContent = formatTime(Date.now() - state.startedAt);
-    }, 100);
-  }
+// 4. Variáveis de estado do jogo
+let indiceCliente = 0;
+let dinheiroTotal = 0;
+let clientesSatisfeitos = 0;
+let pincelSelecionado = CORES_PINCEIS[0];
+let coresAplicadasNoRosto = [];
+let arrastandoPincel = false;
+let progressoArrasto = 0;
+let rodadaFinalizada = false;
+let tempoInicioJogo = 0;
 
-  function stopTimer() {
-    if (state.timerId) {
-      window.clearInterval(state.timerId);
-      state.timerId = null;
-    }
-  }
+// 5. Pegando os elementos da tela (HTML)
+const telaInicio = document.getElementById("tela-inicio");
+const telaJogo = document.getElementById("tela-jogo");
+const telaFim = document.getElementById("tela-fim");
 
-  function spawnTarget() {
-    var old = els.board.querySelector(".target");
-    if (old) old.remove();
+const textoRodada = document.getElementById("texto-rodada");
+const textoDinheiro = document.getElementById("texto-dinheiro");
+const botaoTema = document.getElementById("botao-tema");
+const botaoComecar = document.getElementById("botao-comecar");
 
-    var size = 64;
-    var maxX = Math.max(0, els.board.clientWidth - size - 8);
-    var maxY = Math.max(0, els.board.clientHeight - size - 8);
+const emojiCliente = document.getElementById("emoji-cliente");
+const textoPedido = document.getElementById("texto-pedido");
+const bolinhaAlvo = document.getElementById("bolinha-alvo");
+const nomeCorAlvo = document.getElementById("nome-cor-alvo");
+const textoInstrucao = document.getElementById("texto-instrucao");
 
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "target";
-    button.setAttribute("aria-label", "Alvo " + (state.round + 1));
-    button.style.left = 4 + Math.random() * maxX + "px";
-    button.style.top = 4 + Math.random() * maxY + "px";
-    button.addEventListener("click", hitTarget);
-    els.board.appendChild(button);
-    button.focus();
-  }
+const zonaRosto = document.getElementById("zona-rosto");
+const barraPincel = document.getElementById("barra-pincel");
+const listaPinceis = document.getElementById("lista-pinceis");
 
-  function hitTarget() {
-    if (state.finished) return;
-    startTimer();
+const slot1 = document.getElementById("slot-1");
+const nomeSlot1 = document.getElementById("nome-slot-1");
+const slot2 = document.getElementById("slot-2");
+const nomeSlot2 = document.getElementById("nome-slot-2");
+const slotResultado = document.getElementById("slot-resultado");
+const nomeSlotResultado = document.getElementById("nome-slot-resultado");
 
-    state.score += 1;
-    state.round += 1;
-    els.score.textContent = String(state.score);
+const botaoLimpar = document.getElementById("botao-limpar");
+const botaoEntregar = document.getElementById("botao-entregar");
+const caixaFeedback = document.getElementById("caixa-feedback");
+const tituloFeedback = document.getElementById("titulo-feedback");
+const mensagemFeedback = document.getElementById("mensagem-feedback");
+const botaoProximo = document.getElementById("botao-proximo");
 
-    if (state.round >= CONFIG.rounds) {
-      finish();
-      return;
-    }
+const resumoFinal = document.getElementById("resumo-final");
+const dinheiroFinal = document.getElementById("dinheiro-final");
+const acertosFinal = document.getElementById("acertos-final");
+const botaoReiniciar = document.getElementById("botao-reiniciar");
 
-    spawnTarget();
-  }
+// Camadas de maquiagem no desenho do rosto (SVG)
+const makeOlhoEsq = document.getElementById("make-olho-esq");
+const makeOlhoDir = document.getElementById("make-olho-dir");
+const makeBochechaEsq = document.getElementById("make-bochecha-esq");
+const makeBochechaDir = document.getElementById("make-bochecha-dir");
+const makeBoca = document.getElementById("make-boca");
 
-  function finish() {
-    state.finished = true;
-    stopTimer();
-    var timeMs = state.startedAt ? Date.now() - state.startedAt : 0;
+// =========================================================
+// FUNÇÕES DE INICIALIZAÇÃO E NAVEGAÇÃO
+// =========================================================
 
-    els.result.hidden = false;
-    els.resultText.textContent =
-      "Você acertou " +
-      state.score +
-      " de " +
-      CONFIG.rounds +
-      " alvos em " +
-      formatTime(timeMs) +
-      ".";
+function iniciarAplicacao() {
+  criarBotoesPinceis();
+  configurarEventosArrasto();
+  configurarBotoes();
+  configurarPortalEscola();
+  avisarTamanhoTela();
+}
 
-    // 3. Avisa o portal que a partida terminou e envia o resultado.
-    window.parent.postMessage(
-      {
-        type: "vrgame:finish",
-        score: state.score,
-        maxScore: CONFIG.rounds,
-        timeMs: timeMs,
-        detail: { mode: "template" },
-      },
-      "*"
-    );
-  }
+function mostrarTela(telaParaMostrar) {
+  telaInicio.classList.remove("ativa");
+  telaJogo.classList.remove("ativa");
+  telaFim.classList.remove("ativa");
+  telaParaMostrar.classList.add("ativa");
+  avisarTamanhoTela();
+}
 
-  function reset() {
-    stopTimer();
-    state.score = 0;
-    state.round = 0;
-    state.startedAt = null;
-    state.finished = false;
-    els.score.textContent = "0";
-    els.timer.textContent = "0,0s";
-    els.result.hidden = true;
-    els.hint.hidden = false;
-    els.total.textContent = String(CONFIG.rounds);
+function comecarNovoJogo() {
+  indiceCliente = 0;
+  dinheiroTotal = 0;
+  clientesSatisfeitos = 0;
+  tempoInicioJogo = Date.now();
+  atualizarPlacar();
+  mostrarTela(telaJogo);
+  carregarCliente(indiceCliente);
+}
 
-    var old = els.board.querySelector(".target");
-    if (old) old.remove();
-  }
+function atualizarPlacar() {
+  textoRodada.textContent = `${indiceCliente + 1} / ${CLIENTES.length}`;
+  textoDinheiro.textContent = `R$ ${dinheiroTotal}`;
+}
 
-  // 4. O portal avisa se o tema é claro ou escuro.
-  function applyTheme(theme) {
-    if (theme === "dark" || theme === "light") {
-      document.documentElement.dataset.theme = theme;
-    }
-  }
+// =========================================================
+// LÓGICA DOS PINCÉIS E MISTURA DE CORES
+// =========================================================
 
-  // Na nova aba não existe portal: ?theme= > localStorage > preferência do sistema.
-  function preferredTheme() {
-    try {
-      var fromQuery = new URLSearchParams(window.location.search).get("theme");
-      if (fromQuery === "dark" || fromQuery === "light") return fromQuery;
-    } catch (error) {
-      // URLSearchParams indisponível: segue para a próxima opção
-    }
+function criarBotoesPinceis() {
+  listaPinceis.innerHTML = "";
+  CORES_PINCEIS.forEach((cor, index) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "botao-pincel";
+    if (index === 0) botao.classList.add("selecionado");
+    botao.dataset.corId = cor.id;
 
-    try {
-      var saved = window.localStorage.getItem("theme");
-      if (saved === "dark" || saved === "light") return saved;
-    } catch (error) {
-      // armazenamento bloqueado: usa a preferência do sistema
-    }
+    const bolinha = document.createElement("span");
+    bolinha.className = "amostra-pincel";
+    bolinha.style.backgroundColor = cor.hex;
 
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  }
+    const texto = document.createElement("span");
+    texto.textContent = cor.nome;
 
-  var lastHeight = 0;
+    botao.appendChild(bolinha);
+    botao.appendChild(texto);
 
-  function reportHeight() {
-    var height = Math.ceil(document.body.getBoundingClientRect().height);
-    if (Math.abs(height - lastHeight) < 4) return;
-    lastHeight = height;
-    window.parent.postMessage({ type: "vrgame:resize", height: height }, "*");
-  }
+    botao.addEventListener("click", () => {
+      if (rodadaFinalizada) return;
+      pincelSelecionado = cor;
+      document.querySelectorAll(".botao-pincel").forEach((b) => b.classList.remove("selecionado"));
+      botao.classList.add("selecionado");
+      textoInstrucao.textContent = `Pincel ${cor.nome} escolhido! Arraste sobre o rosto para passar.`;
+    });
 
-  window.addEventListener("message", function (event) {
-    if (!event.data) return;
-
-    if (event.data.type === "vrgame:theme") {
-      applyTheme(event.data.theme);
-    }
-
-    if (event.data.type === "vrgame:fullscreen") {
-      document.documentElement.classList.toggle(
-        "is-fullscreen",
-        Boolean(event.data.fullscreen)
-      );
-    }
+    listaPinceis.appendChild(botao);
   });
+}
 
-  els.board.addEventListener("pointerdown", function () {
-    if (state.round === 0 && !state.finished) {
-      els.hint.hidden = true;
-      spawnTarget();
-    }
-  });
+function carregarCliente(indice) {
+  const cliente = CLIENTES[indice];
+  rodadaFinalizada = false;
 
-  els.restart.addEventListener("click", reset);
-  els.playAgain.addEventListener("click", reset);
+  emojiCliente.textContent = cliente.emoji;
+  textoPedido.textContent = cliente.pedido;
+  bolinhaAlvo.style.backgroundColor = cliente.corAlvoHex;
+  nomeCorAlvo.textContent = cliente.corAlvoNome;
 
-  applyTheme(preferredTheme());
+  caixaFeedback.classList.add("oculto");
+  caixaFeedback.classList.remove("acerto", "erro");
+  botaoProximo.textContent = indice === CLIENTES.length - 1 ? "Ver Resultado do Dia" : "Próximo Cliente";
 
-  if (window.self === window.top) {
-    document.documentElement.classList.add("is-standalone");
-  }
+  limparMaquiagemDoRosto();
+  atualizarPlacar();
+  avisarTamanhoTela();
+}
 
-  window.addEventListener("storage", function (event) {
-    if (event.key === "theme") applyTheme(event.newValue);
-  });
+function limparMaquiagemDoRosto() {
+  if (rodadaFinalizada) return;
+  coresAplicadasNoRosto = [];
+  progressoArrasto = 0;
+  barraPincel.style.width = "0%";
+  botaoEntregar.disabled = true;
 
-  window.addEventListener("resize", reportHeight);
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(reportHeight).observe(document.body);
-  }
-  window.requestAnimationFrame(reportHeight);
+  // Reseta as cores visuais do rosto
+  makeOlhoEsq.setAttribute("fill", "transparent");
+  makeOlhoDir.setAttribute("fill", "transparent");
+  makeBochechaEsq.setAttribute("fill", "transparent");
+  makeBochechaDir.setAttribute("fill", "transparent");
+  makeBoca.setAttribute("fill", "#d97b7b");
 
-  els.total.textContent = String(CONFIG.rounds);
-  document.getElementById("title").textContent = CONFIG.title;
-})();
+  // Reseta os círculos de resumo da mistura
+  slot1.style.backgroundColor = "";
+  slot1.classList.add("vazia");
+  slot1.textContent = "1";
+  nomeSlot1.textContent = "1ª cor";
+
+  slot2.style.backgroundColor = "";
+  slot2.classList.add("vazia");
+  slot2.textContent = "2";
+  nomeSlot2.textContent = "2ª cor";
+
+  slotResultado.style.backgroundColor = "";
+  slotResultado.classList.add("vazia");
+  slotResultado.textContent = "?";
+  nomeSlotResultado.textContent = "Resultado";
+
+  textoInstrucao.textContent = `Arraste o pincel (${pincelSelecionado.nome}) no rosto para aplicar a 1ª cor!`;
+}
+
+// =========================================================
+// ARRASTAR O PINCEL NO ROSTO (MOUSE E TOQUE NO CELULAR)
+// =========================================================
+
+function configurarEventosArrasto() {
+  zonaRosto.addEventListener("pointerdown", (evento) => {
+    if (rodadaFinalizada) return;
+    if (coresAplicadasNoRosto.length >= 2) {

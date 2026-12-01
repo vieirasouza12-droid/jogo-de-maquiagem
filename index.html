@@ -1,48 +1,184 @@
-<!doctype html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Modelo de Jogo — Jogos VR</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div class="app">
-      <header class="top">
-        <div>
-          <span class="kicker">Modelo</span>
-          <h1 id="title">Clique no Alvo</h1>
-          <p class="subtitle">Troque este jogo pelo seu. O contrato já está pronto.</p>
-        </div>
-        <button id="restart" class="btn" type="button">Reiniciar</button>
-      </header>
-
-      <main>
-        <div class="hud">
-          <span class="pill">Alvos: <strong id="score">0</strong>/<span id="total">10</span></span>
-          <span class="pill">Tempo: <strong id="timer">0,0s</strong></span>
-        </div>
-
-        <div id="board" class="board" aria-label="Área do jogo">
-          <p id="start-hint" class="start-hint">Clique no alvo para começar</p>
-        </div>
-      </main>
-
-      <footer class="bottom">
-        <p>Este é o arquivo <code>game.js</code>. Leia os comentários e adapte.</p>
-      </footer>
-    </div>
-
-    <div id="result" class="overlay" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
-        <div class="modal-icon" aria-hidden="true">🎯</div>
-        <h2 id="result-title">Muito bem!</h2>
-        <p id="result-text">Você concluiu o jogo.</p>
-        <button id="play-again" class="btn btn-primary full" type="button">Jogar de novo</button>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salão das Cores - Jogo de Artes</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container-salao">
+    <!-- Cabeçalho com placar e controles -->
+    <header class="cabecalho">
+      <div class="titulo-area">
+        <h1>Salão das Cores</h1>
+        <span class="subtitulo">Artes • Mistura de Cores</span>
       </div>
-    </div>
+      <div class="status-jogo">
+        <div class="indicador" aria-label="Cliente atual">
+          <span>Cliente</span>
+          <strong id="texto-rodada">1 / 6</strong>
+        </div>
+        <div class="indicador" aria-label="Dinheiro ganho">
+          <span>Caixa</span>
+          <strong id="texto-dinheiro">R$ 0</strong>
+        </div>
+        <button id="botao-tema" class="botao-icone" type="button" title="Alternar tema claro e escuro" aria-label="Alternar tema">
+          🌓
+        </button>
+      </div>
+    </header>
 
-    <script src="game.js"></script>
-  </body>
+    <!-- Tela Inicial -->
+    <section id="tela-inicio" class="tela ativa">
+      <div class="cartao-boas-vindas">
+        <h2>Bem-vinda ao Salão das Cores!</h2>
+        <p>
+          Atenda <strong>6 clientes</strong> criando os tons exatos de maquiagem que eles pedirem.
+        </p>
+        <ul class="lista-regras">
+          <li>1. Leia a cor pedida pelo cliente no balão.</li>
+          <li>2. Escolha um pincel da paleta e <strong>arraste no rosto</strong> para aplicar.</li>
+          <li>3. Misture <strong>2 cores</strong> no rosto para criar a cor final e entregue!</li>
+        </ul>
+        <button id="botao-comecar" class="botao-principal" type="button">
+          Abrir o Salão
+        </button>
+      </div>
+    </section>
+
+    <!-- Tela Principal do Jogo -->
+    <section id="tela-jogo" class="tela">
+      <!-- Pedido do cliente -->
+      <div class="painel-pedido">
+        <div class="avatar-cliente" id="emoji-cliente" aria-hidden="true">👩🏽</div>
+        <div class="balao-fala">
+          <p id="texto-pedido">Quero uma maquiagem...</p>
+          <div class="amostra-alvo">
+            <span>Cor desejada:</span>
+            <span id="bolinha-alvo" class="bolinha-cor"></span>
+            <strong id="nome-cor-alvo">Laranja</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Área do espelho e rosto interativo -->
+      <div class="area-espelho">
+        <p class="instrucao-arrastar" id="texto-instrucao">
+          Toque em um pincel abaixo e arraste sobre o rosto!
+        </p>
+
+        <div id="zona-rosto" class="espelho-moldura" role="region" aria-label="Rosto do cliente para maquiar">
+          <!-- Ilustração do rosto feita em SVG puro -->
+          <svg viewBox="0 0 260 280" class="svg-rosto" aria-hidden="true">
+            <!-- Cabelo fundo -->
+            <ellipse cx="130" cy="135" rx="96" ry="118" fill="#3a2820" />
+            <!-- Pescoço -->
+            <rect x="102" y="205" width="56" height="65" rx="18" fill="#e8b896" />
+            <!-- Rosto base -->
+            <ellipse cx="130" cy="138" rx="74" ry="92" fill="#f3c6a5" />
+            <!-- Franja / Cabelo topo -->
+            <path d="M 56 125 Q 65 45 130 45 Q 195 45 204 125 Q 170 78 130 85 Q 90 78 56 125 Z" fill="#3a2820" />
+            <!-- Sobrancelhas -->
+            <path d="M 85 112 Q 100 105 114 112" stroke="#3a2820" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path d="M 146 112 Q 160 105 175 112" stroke="#3a2820" stroke-width="4" fill="none" stroke-linecap="round" />
+
+            <!-- Área de Maquiagem: Sombras nos olhos -->
+            <ellipse id="make-olho-esq" cx="100" cy="126" rx="18" ry="11" fill="transparent" class="camada-maquiagem" />
+            <ellipse id="make-olho-dir" cx="160" cy="126" rx="18" ry="11" fill="transparent" class="camada-maquiagem" />
+
+            <!-- Olhos -->
+            <circle cx="100" cy="128" r="6" fill="#2b1e16" />
+            <circle cx="160" cy="128" r="6" fill="#2b1e16" />
+            <circle cx="102" cy="126" r="2" fill="#ffffff" />
+            <circle cx="162" cy="126" r="2" fill="#ffffff" />
+
+            <!-- Área de Maquiagem: Blush nas bochechas -->
+            <circle id="make-bochecha-esq" cx="84" cy="158" r="15" fill="transparent" class="camada-maquiagem" />
+            <circle id="make-bochecha-dir" cx="176" cy="158" r="15" fill="transparent" class="camada-maquiagem" />
+
+            <!-- Nariz -->
+            <path d="M 130 132 L 125 154 L 134 156" stroke="#c9936f" stroke-width="3" fill="none" stroke-linecap="round" />
+
+            <!-- Área de Maquiagem: Batom na boca -->
+            <path id="make-boca" d="M 110 182 Q 130 174 150 182 Q 130 198 110 182 Z" fill="#d97b7b" class="camada-maquiagem" />
+          </svg>
+
+          <!-- Indicador de progresso ao arrastar o pincel -->
+          <div class="barra-pincel-container" aria-hidden="true">
+            <div id="barra-pincel" class="barra-pincel"></div>
+          </div>
+        </div>
+
+        <!-- Mostra as duas cores que já foram misturadas no rosto -->
+        <div class="resumo-mistura">
+          <div class="slot-cor">
+            <span id="slot-1" class="bolinha-cor vazia">1</span>
+            <small id="nome-slot-1">1ª cor</small>
+          </div>
+          <span class="sinal-mais">+</span>
+          <div class="slot-cor">
+            <span id="slot-2" class="bolinha-cor vazia">2</span>
+            <small id="nome-slot-2">2ª cor</small>
+          </div>
+          <span class="sinal-mais">=</span>
+          <div class="slot-cor">
+            <span id="slot-resultado" class="bolinha-cor vazia">?</span>
+            <small id="nome-slot-resultado">Resultado</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paleta de Pincéis -->
+      <div class="painel-paleta">
+        <p class="titulo-paleta">Escolha a cor do pincel:</p>
+        <div id="lista-pinceis" class="grade-pinceis">
+          <!-- Os pincéis serão criados pelo game.js -->
+        </div>
+
+        <div class="acoes-rodada">
+          <button id="botao-limpar" class="botao-secundario" type="button">
+            Limpar Rosto
+          </button>
+          <button id="botao-entregar" class="botao-principal" type="button" disabled>
+            Finalizar Maquiagem
+          </button>
+        </div>
+      </div>
+
+      <!-- Caixa de feedback após entregar a maquiagem -->
+      <div id="caixa-feedback" class="caixa-feedback oculto" role="status" aria-live="polite">
+        <h3 id="titulo-feedback">Resultado</h3>
+        <p id="mensagem-feedback">Explicação da mistura aqui.</p>
+        <button id="botao-proximo" class="botao-principal" type="button">
+          Próximo Cliente
+        </button>
+      </div>
+    </section>
+
+    <!-- Tela Final -->
+    <section id="tela-fim" class="tela">
+      <div class="cartao-final">
+        <div class="trofeu" aria-hidden="true">🎨</div>
+        <h2>Expediente Encerrado!</h2>
+        <p id="resumo-final">Você atendeu todos os clientes do dia.</p>
+        <div class="placar-final">
+          <div>
+            <span>Total Ganho</span>
+            <strong id="dinheiro-final">R$ 0</strong>
+          </div>
+          <div>
+            <span>Clientes Satisfeitos</span>
+            <strong id="acertos-final">0 / 6</strong>
+          </div>
+        </div>
+        <button id="botao-reiniciar" class="botao-principal" type="button">
+          Jogar Novamente
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
 </html>
